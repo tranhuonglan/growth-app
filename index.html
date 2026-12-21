@@ -52,9 +52,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .check:active{transform:scale(.9)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--card);color:var(--c);text-decoration:none;border:1.5px solid color-mix(in srgb,var(--c) 45%,transparent)}
-.links{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 2px 12px}
-.links .chip{display:inline-flex;align-items:center;gap:6px}
-.links .chip button{color:var(--muted);font-size:15px;line-height:1}
 .pop{position:absolute;right:26px;top:8px;pointer-events:none;animation:pop 1s ease-out forwards}
 @keyframes pop{0%{transform:translateY(12px) scale(.5);opacity:0}25%{opacity:1}100%{transform:translateY(-44px) scale(1.2);opacity:0}}
 /* garden */
@@ -128,8 +125,7 @@ const MAX_ACTIVE = 3;          // until the thesis is done
 const LEVEL_UP_WEEKS = 3;      // weeks in a row at target before a step up is offered
 // Habit definitions live in the data file (S.defs). These are the starting set only.
 const START_DEFS = {
-  sweets:{area:"body",  name:"Mindful eating", ladder:[[3,"3 days a week"],[4,"4 days a week"],[5,"5 days a week"]],
-          links:[{label:"Why it works",url:"https://nutritionsource.hsph.harvard.edu/mindful-eating/"}], t:3},
+  sweets:{area:"body",  name:"Mindful eating", ladder:[[3,"3 days a week"],[4,"4 days a week"],[5,"5 days a week"]], t:4},
   german:{area:"zurich",name:"German 15 min",  ladder:[[3,"3 days a week"],[4,"4 days a week"],[5,"5 days a week"]],
           links:[{label:"Nicos Weg",url:"https://learngerman.dw.com/en/nicos-weg/c-36519789"},{label:"UZH/ETH courses",url:"https://www.sprachenzentrum.uzh.ch/en.html"}], t:3},
   read:  {area:"mind",  name:"Read to learn",  ladder:[[1,"1 chapter a week"],[2,"2 chapters a week"],[4,"4 chapters a week"]],
@@ -315,32 +311,22 @@ function areaSheet(aid){
   const full = activeIds().length >= MAX_ACTIVE;
   const row = (label, btn) => `<div class="row" style="--c:${a.color}"><div class="grow">${label}</div>${btn}</div>`;
   let h=`<h2 style="color:${a.color}">${a.name}</h2>`;
-  h += act.map(id=>row(`<b>${esc(H[id].name)}</b>`, `<button class="pill ghost" data-pause="${id}">Pause</button>`)
-    + `<div class="links" style="--c:${a.color}">${(H[id].links||[]).map((l,i)=>`<span class="chip"><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(l.label)} ↗</a><button data-unlink="${id}" data-i="${i}" aria-label="Remove">×</button></span>`).join("")}</div>
-      <div class="row" style="--c:${a.color}"><input data-linkfor="${id}" placeholder="Paste a link for ${esc(H[id].name)}"><button class="pill ghost" data-addlink="${id}">+</button></div>`).join("");
+  h += act.map(id=>row(`<b>${esc(H[id].name)}</b>`, `<button class="pill ghost" data-pause="${id}">Pause</button>`)).join("");
   h += paused.map(id=>row(esc(H[id].name), `<button class="pill" data-resume="${id}" ${full?"disabled":""}>Start</button>`)).join("");
   h += S.waiting[aid].items.map((it,i)=>row(esc(it), `<button class="pill" data-start="${i}" ${full?"disabled":""}>Start</button>`)).join("");
-  h += `<div class="row" style="--c:${a.color}"><input id="idea" placeholder="New idea"><button class="pill ghost" id="addIdea">+</button></div>
-    <button class="btn ghost" data-close>Close</button>`;
+  h += `<button class="btn ghost" data-close>Close</button>`;
   const el=sheet(h);
   el.addEventListener("click",e=>{
     const t=e.target.closest("button"); if(!t||t.disabled) return;
     if(t.hasAttribute("data-close")) return el.remove();
     if(t.dataset.pause){ S.habits[t.dataset.pause]={...S.habits[t.dataset.pause],active:false,t:now()}; }
-    else if(t.dataset.addlink){
-      const id=t.dataset.addlink, raw=el.querySelector(`[data-linkfor="${id}"]`).value.trim(), url=/^https?:\/\//i.test(raw)?raw:(raw?"https://"+raw:"");
-      if(!url) return; let label; try{ label=new URL(url).hostname.replace(/^www\./,""); }catch(_){ return; }
-      S.defs[id]={...S.defs[id],links:[...(S.defs[id].links||[]),{label,url}],t:now()};
-    }
-    else if(t.dataset.unlink){ const id=t.dataset.unlink, L=[...(S.defs[id].links||[])]; L.splice(+t.dataset.i,1); S.defs[id]={...S.defs[id],links:L,t:now()}; }
     else if(t.dataset.resume){ S.habits[t.dataset.resume]={level:0,...S.habits[t.dataset.resume],active:true,since:today(),t:now()}; }
     else if(t.dataset.start!==undefined){
       const items=[...S.waiting[aid].items], [name]=items.splice(+t.dataset.start,1), id="c"+now().toString(36);
       S.defs[id]={area:aid,name,ladder:CUSTOM_LADDER,t:now()};
       S.habits[id]={active:true,level:0,since:today(),t:now()};
       S.waiting[aid]={items,t:now()};
-    } else if(t.id==="addIdea"){ const v=el.querySelector("#idea").value.trim(); if(!v) return; S.waiting[aid]={items:[...S.waiting[aid].items,v],t:now()}; }
-    else return;
+    } else return;
     save(); el.remove(); render(); areaSheet(aid);
   });
 }

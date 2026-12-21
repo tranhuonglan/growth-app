@@ -19,7 +19,7 @@ Habits are data, not code. All changes go into `growth.json` in the private repo
 | Add a habit | `defs.<id> = {area, name, ask, tip?, ladder:[[weekly target, "label"], …], t}` and `habits.<id> = {active:true, level:0, since:"YYYY-MM-DD", t}` |
 | Pause / remove | `habits.<id>.active = false` (keep `defs` and `log`, so the plant keeps its history) |
 | Change text or steps | edit `defs.<id>`, bump `t` |
-| Add a resource link | `defs.<id>.links = [{label, url}, …]` (first 2 show as chips on the Today card; check the URL loads first), bump `t` |
-| Add a waiting idea | `waiting.<area> = {items:[…], t}` (replace the whole list) |
+| Add a resource link | `defs.<id>.links = [{label, url}, …]` (first 2 show as chips on the Today card; only links that help DO the habit, e.g. a course or a reading list, never "why it works" articles; check the URL loads first), bump `t` |
+| Add a waiting idea | `waiting.<area> = {items:[…], t}` (replace the whole list). The app has no input boxes: ideas and links are added only through Claude. |
 
 Areas: `body`, `zurich`, `mind`, `craft`. At most 3 active habits until the thesis is done. Never delete `log` entries.
