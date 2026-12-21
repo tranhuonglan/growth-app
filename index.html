@@ -116,9 +116,12 @@ const AREAS = [
 ];
 const MAX_ACTIVE = 3;          // until the thesis is done
 const LEVEL_UP_WEEKS = 3;      // weeks in a row at target before a step up is offered
-const BUILTIN = {
-  pastry:{area:"body",  name:"Fruit, not pastry", ask:"Pastry-free today? Fruit is always fine.",
-          ladder:[[4,"4 pastry-free days a week"],[5,"5 pastry-free days a week"],[6,"pastry on one day a week"]]},
+// Habit definitions live in the data file (S.defs), so they can be changed without touching code.
+// These are only the starting set for a brand-new data file.
+const START_DEFS = {
+  sweets:{area:"body",  name:"No pastry, fruit in portions", ask:"No pastry today, and fruit at most 2 pieces at a time?",
+          tip:"Fruit with yogurt or nuts, or after a meal, raises blood sugar less.",
+          ladder:[[4,"4 days a week"],[5,"5 days a week"],[6,"6 days a week"]]},
   german:{area:"zurich",name:"German 15 min",     ask:"15 minutes of German today?",
           ladder:[[3,"3 days a week"],[4,"4 days a week"],[5,"5 days a week"]]},
   read:  {area:"mind",  name:"Read to learn",     ask:"Read a chapter of a learning book? Novels after.",
@@ -140,8 +143,8 @@ const LS = "growth.state.v1", LSCFG = "growth.github.v1";
 function freshState(){
   const d = today();
   return {v:1,
-    habits:{pastry:{active:true,level:0,since:d,t:1}, german:{active:true,level:0,since:d,t:1}, read:{active:true,level:0,since:d,t:1}},
-    custom:{}, log:{}, books:{}, reviews:{},
+    habits:{sweets:{active:true,level:0,since:d,t:1}, german:{active:true,level:0,since:d,t:1}, read:{active:true,level:0,since:d,t:1}},
+    defs:Object.fromEntries(Object.entries(START_DEFS).map(([k,v])=>[k,{...v,t:1}])), log:{}, books:{}, reviews:{},
     waiting:{
       body:{items:[],t:1},
       zurich:{items:["Ski day with ASVZ","Join a local club","Chinese (after German basics)"],t:1},
@@ -161,7 +164,7 @@ let S = merge(freshState(), JSON.parse(localStorage.getItem(LS)||"null"));
 const stable = o => JSON.stringify(o, (k,v) => v && typeof v==="object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])) : v);
 function save(){ localStorage.setItem(LS, JSON.stringify(S)); scheduleSync(); }
 
-const allHabits = () => ({...BUILTIN, ...Object.fromEntries(Object.entries(S.custom).map(([k,v])=>[k,v]))});
+const allHabits = () => Object.fromEntries(Object.entries(S.defs).filter(([,v])=>v && v.name && v.ladder && AREAS.some(a=>a.id===v.area)));
 const activeIds = () => Object.keys(allHabits()).filter(id => S.habits[id] && S.habits[id].active);
 const status = (date,id) => (S.log[date] && S.log[date][id] && S.log[date][id].s) || "";
 function setStatus(date,id,s){ S.log[date] = S.log[date]||{}; S.log[date][id] = {s,t:now()}; save(); }
@@ -241,7 +244,7 @@ function viewToday(){
     html += `<div class="card" style="--c:${a.color}" data-id="${id}">
       <div class="txt"><h3>${esc(h.name)}</h3>
         <div class="lvl">${esc(a.name)} · step ${S.habits[id].level+1}: ${esc(label)}</div>
-        <div class="ask">${esc(h.ask)}</div>
+        <div class="ask">${esc(h.ask)}</div>${h.tip?`<div class="small" style="margin:-4px 0 8px">${esc(h.tip)}</div>`:""}
         <div class="dots">${dots}</div>
         ${missedLast && wc.done < T ? `<div class="small" style="margin-top:6px">Light week last time. Never miss twice.</div>`:""}
       </div>
@@ -325,11 +328,11 @@ function areaSheet(aid){
     const t=e.target.closest("button"); if(!t) return;
     if(t.hasAttribute("data-close")) return el.remove();
     if(t.dataset.pause){ S.habits[t.dataset.pause]={...S.habits[t.dataset.pause],active:false,t:now()}; }
-    else if(t.dataset.resume){ if(full) return; S.habits[t.dataset.resume]={...S.habits[t.dataset.resume],active:true,since:today(),t:now()}; }
+    else if(t.dataset.resume){ if(full) return; S.habits[t.dataset.resume]={level:0,...S.habits[t.dataset.resume],active:true,since:today(),t:now()}; }
     else if(t.dataset.start!==undefined){
       if(full) return;
       const items=[...S.waiting[aid].items], [name]=items.splice(+t.dataset.start,1), id="c"+now().toString(36);
-      S.custom[id]={area:aid,name,ask:`${name}: done today?`,ladder:CUSTOM_LADDER,t:now()};
+      S.defs[id]={area:aid,name,ask:`${name}: done today?`,ladder:CUSTOM_LADDER,t:now()};
       S.habits[id]={active:true,level:0,since:today(),t:now()};
       S.waiting[aid]={items,t:now()};
     } else if(t.id==="addIdea"){ const v=el.querySelector("#idea").value.trim(); if(!v) return; S.waiting[aid]={items:[...S.waiting[aid].items,v],t:now()}; }
